@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>HealthLee - {{ config('app.name', 'Healthcare Appointment System') }}</title>
+    <title>Appointmed - {{ config('app.name', 'Healthcare Appointment System') }}</title>
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -17,111 +17,193 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
+        /* ====== CSS TOKENS / DESIGN VARIABLES ====== */
         :root {
-            --primary-blue: #0d6efd;
-            --sidebar-bg: #ffffff;
-            --sidebar-text: #4a5568;
-            --sidebar-hover-bg: #e7f1ff;
-            --sidebar-hover-text: #0d6efd;
-            --sidebar-active-bg: #0d6efd;
-            --sidebar-active-text: #ffffff;
+            --color-sidebar-bg: #000000;
+            --color-sidebar-text: #ffffff;
+            --color-sidebar-active: #DC2626;
+            --color-sidebar-hover: #991B1B;
+            --color-accent: #DC2626;
+            --color-accent-hover: #B91C1C;
+            --color-accent-muted: #FEE2E2;
+            --layout-sidebar-width: 280px;
+            --layout-content-max-width: 1200px;
+            --layout-content-padding: 2rem;
         }
 
-        /* ── Sidebar ── */
-        .sidebar {
-            background: var(--sidebar-bg);
-            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.05);
-            width: 260px;
-            z-index: 1040;
-            border-right: 1px solid #e9ecef;
+        /* ====== LAYOUT STRUCTURE ====== */
+        body {
+            background: linear-gradient(135deg, #f8f8f8 0%, #ffffff 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
         }
 
-        .sidebar .nav-link {
-            color: var(--sidebar-text);
-            padding: 12px 20px;
-            border-radius: 10px;
-            margin: 4px 12px;
-            font-weight: 500;
-            transition: all 0.25s ease;
+        .d-flex {
             display: flex;
-            align-items: center;
-            gap: 10px;
         }
 
-        .sidebar .nav-link:hover {
-            background: var(--sidebar-hover-bg);
-            color: var(--sidebar-hover-text);
-            transform: translateX(4px);
+        /* ====== SIDEBAR REDESIGN ====== */
+        .sidebar {
+            background: var(--color-sidebar-bg);
+            width: var(--layout-sidebar-width);
+            z-index: 1040;
+            position: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.15);
         }
 
-        .sidebar .nav-link.active {
-            background: var(--sidebar-active-bg);
-            color: var(--sidebar-active-text);
-            box-shadow: 0 2px 6px rgba(13, 110, 253, 0.2);
+        .sidebar > div:first-child {
+            flex: 1;
+            padding: 1.5rem 1rem;
+            overflow-y: auto;
         }
 
-        .sidebar .nav-link i {
-            width: 24px;
-            font-size: 1.1rem;
-        }
-
+        /* Brand Logo */
         .brand-logo {
-            font-size: 1.6rem;
+            color: var(--color-sidebar-text) !important;
+            font-size: 1.4rem;
             font-weight: 700;
             letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
         }
 
-        /* ── Main content ── */
-        .main-content {
-            margin-left: 260px;
-            background: #f8f9fa;
-            min-height: 100vh;
+        .sidebar a .brand-logo {
+            color: var(--color-sidebar-text) !important;
         }
 
-        /* ── Top Navbar ── */
-        .top-navbar {
-            background: white;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-            border-bottom: 1px solid #e9ecef;
+        .sidebar small {
+            color: rgba(255,255,255,0.7) !important;
         }
 
-        .user-badge {
-            font-size: 0.75rem;
-            padding: 4px 12px;
-            border-radius: 20px;
-            background: #e7f1ff !important;
-            color: #0d6efd !important;
-        }
-
-        /* ── Logout ── */
-        .logout-section {
-            margin-top: auto;
-            padding: 20px 16px 24px;
-            border-top: 1px solid #e9ecef;
-        }
-
-        .logout-section .nav-link {
-            color: #dc3545 !important;
-        }
-
-        .logout-section .nav-link:hover {
-            background: #fdecea !important;
-            color: #dc3545 !important;
-        }
-
-        /* ── Sidebar User Info ── */
+        /* User Info Section */
         .sidebar-user-info {
-            border-bottom: 1px solid #e9ecef;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 1rem 0;
+            margin: 1.5rem 0;
         }
 
         .sidebar-user-name {
-            color: #1a202c;
+            color: var(--color-sidebar-text) !important;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
         }
 
-        /* ── Responsive ── */
+        /* Navigation Links */
+        .sidebar .nav {
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar .nav-item {
+            list-style: none;
+            margin: 0.25rem 0;
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.7);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .sidebar .nav-link:hover {
+            background: var(--color-sidebar-hover);
+            color: var(--color-sidebar-text);
+        }
+
+        .sidebar .nav-link.active {
+            background: var(--color-sidebar-active);
+            color: var(--color-sidebar-text);
+            font-weight: 600;
+        }
+
+        .sidebar .nav-link i {
+            width: 1.25rem;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        /* User Badge */
+        .user-badge {
+            font-size: 0.7rem;
+            padding: 0.3rem 0.6rem;
+            background: var(--color-accent);
+            color: var(--color-sidebar-text) !important;
+            border-radius: 0.25rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        /* Logout Section */
+        .logout-section {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 1rem;
+            margin-top: auto;
+        }
+
+        .logout-section .nav-link {
+            color: #ff6b6b;
+        }
+
+        .logout-section .nav-link:hover {
+            background: rgba(220, 38, 38, 0.2);
+            color: #ff8787;
+        }
+
+        /* ====== MAIN CONTENT AREA REDESIGN ====== */
+        .main-content {
+            margin-left: var(--layout-sidebar-width);
+            width: calc(100% - var(--layout-sidebar-width));
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background: rgba(255,255,255,0.95);
+            border-bottom: 1px solid #e5e7eb;
+            padding: 1rem 2rem;
+        }
+
+        /* Page Header / Heading Section */
+        @isset($header)
+            .page-header {
+                padding: 2rem var(--layout-content-padding);
+                border-bottom: 2px solid #e5e7eb;
+                background: rgba(255,255,255,0.8);
+            }
+        @endisset
+
+        /* Main Page Content */
+        main {
+            flex: 1;
+            padding: var(--layout-content-padding);
+            max-width: calc(var(--layout-content-max-width) + (var(--layout-content-padding) * 2));
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ====== RESPONSIVE DESIGN ====== */
         @media (max-width: 992px) {
             .sidebar {
-                transform: translateX(-260px);
+                transform: translateX(calc(-1 * var(--layout-sidebar-width)));
                 transition: transform 0.3s ease;
             }
 
@@ -131,33 +213,105 @@
 
             .main-content {
                 margin-left: 0;
+                width: 100%;
             }
+
+            main {
+                padding: 1.5rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            --layout-sidebar-width: 100%;
+            main {
+                padding: 1rem;
+            }
+        }
+
+        /* ====== PRIMARY COLOR OVERRIDES (Red Theme) ====== */
+        .btn-primary,
+        .btn-primary:hover,
+        .btn-primary:focus,
+        .btn-primary:active {
+            background: var(--color-accent) !important;
+            border-color: var(--color-accent) !important;
+            color: white !important;
+        }
+
+        .btn-primary:hover {
+            background: var(--color-accent-hover) !important;
+            border-color: var(--color-accent-hover) !important;
+        }
+
+        .btn-primary:focus,
+        .btn-primary.focus {
+            background: var(--color-accent-hover) !important;
+            border-color: var(--color-accent-hover) !important;
+            box-shadow: 0 0 0 0.25rem var(--color-accent-muted) !important;
+        }
+
+        /* Links */
+        a, .text-primary {
+            color: var(--color-accent) !important;
+        }
+
+        a:hover {
+            color: var(--color-accent-hover) !important;
+        }
+
+        /* Form Focus States */
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 0.25rem var(--color-accent-muted);
+        }
+
+        /* Badge Accents */
+        .badge-primary {
+            background: var(--color-accent) !important;
+        }
+
+        /* Alert colors */
+        .alert-danger {
+            background: var(--color-accent-muted);
+            border-color: var(--color-accent);
+            color: #7f1d1d;
+        }
+
+        /* Card styling */
+        .card {
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        /* Smooth transitions */
+        * {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
     </style>
 </head>
 
-<body class="bg-light">
+<body style="background-color: transparent;">
 
     <div class="d-flex">
 
         <!-- ==================== SIDEBAR ==================== -->
-        <div class="sidebar text-dark vh-100 position-fixed overflow-auto shadow-lg d-flex flex-column rounded-4"
+        <div class="sidebar text-dark vh-100 position-fixed overflow-auto d-flex flex-column"
             id="sidebar">
-            <div class="p-4 flex-grow-1">
+            <div class="p-3 flex-grow-1">
 
                 <!-- Branding -->
-                <a href="{{ route('dashboard') }}" class="d-block text-decoration-none mb-4">
+                <a href="{{ route('dashboard') }}" class="d-block text-decoration-none mb-3">
                     <h4 class="brand-logo text-primary mb-0">
-                        <i class="bi bi-heart-pulse-fill text-primary me-2"></i>
-                        HealthLee
+                        Appointmed
                     </h4>
-                    <small class="text-muted d-block mt-1">Appointment System</small>
+                    <small class="text-muted d-block mt-1" style="font-size: 12px;">Medical Appointments</small>
                 </a>
 
                 {{-- User Info --}}
-                <div class="mb-4 pb-3 sidebar-user-info border-top pt-3">
+                <div class="mb-3 pb-2 sidebar-user-info">
 
-                    <strong class="d-block text-primary fs-6 sidebar-user-name">
+                    <strong class="d-block sidebar-user-name">
                         @if(Auth::user()->role === 'admin' && Auth::user()->admin)
                         {{ Auth::user()->admin->first_name }} {{ Auth::user()->admin->last_name }}
                         @elseif(Auth::user()->role === 'doctor' && Auth::user()->doctor)
@@ -168,7 +322,7 @@
                         {{ Auth::user()->email }}
                         @endif
                     </strong>
-                    <span class="badge user-badge mt-2">
+                    <span class="badge user-badge mt-1">
                         {{ ucfirst(Auth::user()->role) }}
                     </span>
                 </div>
@@ -183,9 +337,9 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                        class="nav-link w-100 text-start p-3 border-0 bg-transparent rounded-3 d-flex align-items-center">
-                        <i class="bi bi-box-arrow-right me-3 fs-5"></i>
-                        <span class="fw-medium">Logout</span>
+                        class="nav-link w-100 text-start border-0 bg-transparent d-flex align-items-center">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Logout</span>
                     </button>
                 </form>
             </div>
@@ -264,10 +418,8 @@
 
             <!-- Page Heading -->
             @isset($header)
-            <div class="px-4 pt-3">
-                <div class="bg-white rounded-4 shadow-lg px-4 py-3 border-start">
-                    {{ $header }}
-                </div>
+            <div class="px-4 pt-4 pb-3 border-bottom">
+                {{ $header }}
             </div>
             @endisset
 

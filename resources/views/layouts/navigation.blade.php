@@ -4,25 +4,25 @@
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
             href="{{ route('admin.dashboard') }}">
-            <i class="bi bi-speedometer2 me-2"></i> <small>Dashboard</small>
+            <i class="bi bi-speedometer2"></i> <span style="font-size: 14px;">Dashboard</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
             href="{{ route('admin.users.index') }}">
-            <i class="bi bi-people me-2"></i> <small>Manage Users</small>
+            <i class="bi bi-people"></i> <span style="font-size: 14px;">Manage Users</span>
         </a>
     </li>
     {{-- <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('admin.patient-records.*') ? 'active' : '' }}"
             href="{{ route('admin.patient-records.index') }}">
-            <i class="bi bi-clipboard2-pulse me-2"></i> <small>Patient Records</small>
+            <i class="bi bi-clipboard2-pulse"></i> <span style="font-size: 14px;">Patient Records</span>
         </a>
     </li> --}}
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}"
             href="{{ route('admin.reports.index') }}">
-            <i class="bi bi-graph-up me-2"></i> <small>Reports</small>
+            <i class="bi bi-graph-up"></i> <span style="font-size: 14px;">Reports</span>
         </a>
     </li>
 
@@ -30,28 +30,28 @@
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('patient.dashboard') ? 'active' : '' }}"
             href="{{ route('patient.dashboard') }}">
-            <i class="bi bi-house-door me-2"></i> <small>Dashboard</small>
+            <i class="bi bi-house-door"></i> <span style="font-size: 14px;">Dashboard</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('patient.appointments.*') ? 'active' : '' }}"
             href="{{ route('patient.appointments.index') }}">
-            <i class="bi bi-calendar-check me-2"></i> <small>Appointments</small>
+            <i class="bi bi-calendar-check"></i> <span style="font-size: 14px;">Appointments</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('patient.doctors.*') ? 'active' : '' }}"
             href="{{ route('patient.doctors.index') }}">
-            <i class="bi bi-search me-2"></i> <small>Find Doctor</small>
+            <i class="bi bi-search"></i> <span style="font-size: 14px;">Find Doctor</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}"
             href="{{ route('notifications.index') }}">
-            <i class="bi bi-bell me-2"></i>
-            <small>Notifications</small>
+            <i class="bi bi-bell"></i>
+            <span style="font-size: 14px;">Notifications</span>
             @if(isset($unreadNotifications) && $unreadNotifications > 0)
-            <span class="badge rounded-pill ms-auto" style="background: #dc3545; font-size: 0.65rem; padding: 3px 7px;">
+            <span class="badge ms-auto" style="background: #dc3545; font-size: 11px; padding: 3px 6px;">
                 {{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}
             </span>
             @endif
@@ -62,23 +62,23 @@
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('doctor.dashboard') ? 'active' : '' }}"
             href="{{ route('doctor.dashboard') }}">
-            <i class="bi bi-house-door me-2"></i> <small>Dashboard</small>
+            <i class="bi bi-house-door"></i> <span style="font-size: 14px;">Dashboard</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('doctor.availabilities.*') ? 'active' : '' }}"
             href="{{ route('doctor.availabilities.index') }}">
-            <i class="bi bi-clock-history me-2"></i> <small>My Availability</small>
+            <i class="bi bi-clock-history"></i> <span style="font-size: 14px;">My Availability</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('doctor.appointments.*') ? 'active' : '' }}"
             href="{{ route('doctor.appointments.index') }}">
-            <i class="bi bi-calendar-event me-2"></i>
-            <small>Appointments</small>
+            <i class="bi bi-calendar-event"></i>
+            <span style="font-size: 14px;">Appointments</span>
             @if(isset($pendingAppointmentsCount) && $pendingAppointmentsCount > 0)
-            <span class="badge rounded-pill ms-auto"
-                style="background: #dc3545; font-size: 0.65rem; padding: 3px 7px; animation: pulse 1.5s infinite;">
+            <span class="badge ms-auto"
+                style="background: #dc3545; font-size: 11px; padding: 3px 6px;">
                 {{ $pendingAppointmentsCount > 99 ? '99+' : $pendingAppointmentsCount }}
             </span>
             @endif
@@ -87,16 +87,16 @@
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('doctor.medical-records.*') ? 'active' : '' }}"
             href="{{ route('doctor.medical-records.index') }}">
-            <i class="bi bi-file-medical me-2"></i> <small>Medical Records</small>
+            <i class="bi bi-file-medical"></i> <span style="font-size: 14px;">Medical Records</span>
         </a>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}"
             href="{{ route('notifications.index') }}">
-            <i class="bi bi-bell me-2"></i>
-            <small>Notifications</small>
+            <i class="bi bi-bell"></i>
+            <span style="font-size: 14px;">Notifications</span>
             @if(isset($unreadNotifications) && $unreadNotifications > 0)
-            <span class="badge rounded-pill ms-auto" style="background: #dc3545; font-size: 0.65rem; padding: 3px 7px;">
+            <span class="badge ms-auto" style="background: #dc3545; font-size: 11px; padding: 3px 6px;">
                 {{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}
             </span>
             @endif
@@ -105,29 +105,10 @@
     {{-- <li class="nav-item">
         <a class="nav-link {{ request()->routeIs('doctor.patient-records.*') ? 'active' : '' }}"
             href="{{ route('doctor.patient-records.index') }}">
-            <i class="bi bi-clipboard2-pulse me-2"></i> <small>Patient Records</small>
+            <i class="bi bi-clipboard2-pulse"></i> <span style="font-size: 14px;">Patient Records</span>
         </a>
     </li> --}}
 
     @endif
 
 </ul>
-
-<style>
-    @keyframes pulse {
-        0% {
-            transform: scale(1);
-            opacity: 1;
-        }
-
-        50% {
-            transform: scale(1.1);
-            opacity: 0.8;
-        }
-
-        100% {
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
-</style>
