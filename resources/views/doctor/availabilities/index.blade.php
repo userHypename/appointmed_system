@@ -1,272 +1,229 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <div class="d-flex align-items-center justify-content-between">
-            <div>
-                <h5 class="fw-bold mb-0 text-primary fs-3">My Availability</h5>
-                <small class="text-muted">Manage your available dates and time slots</small>
+        <div class="availability-header">
+            <div class="header-section">
+                <div class="header-icon-container">
+                    <i class="bi bi-calendar-week"></i>
+                </div>
+                <div>
+                    <h1 class="header-title">My Availability</h1>
+                    <p class="header-description">Manage your consultation hours and time slots</p>
+                </div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal"
-                data-bs-target="#addSlotModal">
-                <i class="bi bi-plus-lg me-1"></i> Add Time Slot
+            <button type="button" class="btn-primary-outline" data-bs-toggle="modal" data-bs-target="#addSlotModal">
+                <i class="bi bi-plus-circle"></i>
+                <span>Add Time Slot</span>
             </button>
         </div>
     </x-slot>
 
     {{-- Flash Messages --}}
     @if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i> {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert-modern alert-success-modern" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>{{ session('success') }}</span>
+        <button type="button" class="alert-close" data-bs-dismiss="alert">×</button>
     </div>
     @endif
 
     @if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
-        <i class="bi bi-exclamation-circle-fill me-2"></i> {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert-modern alert-error-modern" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ session('error') }}</span>
+        <button type="button" class="alert-close" data-bs-dismiss="alert">×</button>
     </div>
     @endif
 
-    {{-- ── Validation Errors (shown above cards so user always sees them) ── --}}
     @if(session('_add_error'))
-    <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
-        <i class="bi bi-exclamation-circle-fill me-2"></i>
-        <strong>Add Slot Failed:</strong> {{ session('_add_error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert-modern alert-error-modern" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span><strong>Add Slot Failed:</strong> {{ session('_add_error') }}</span>
+        <button type="button" class="alert-close" data-bs-dismiss="alert">×</button>
     </div>
     @endif
 
     @if(session('_edit_error'))
-    <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
-        <i class="bi bi-exclamation-circle-fill me-2"></i>
-        <strong>Update Slot Failed:</strong> {{ session('_edit_error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert-modern alert-error-modern" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span><strong>Update Slot Failed:</strong> {{ session('_edit_error') }}</span>
+        <button type="button" class="alert-close" data-bs-dismiss="alert">×</button>
     </div>
     @endif
 
     @if($errors->any())
-    <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
-        <i class="bi bi-exclamation-circle-fill me-2"></i>
-        {{ $errors->first() }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert-modern alert-error-modern" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ $errors->first() }}</span>
+        <button type="button" class="alert-close" data-bs-dismiss="alert">×</button>
     </div>
     @endif
 
-    {{-- ── Stats ── --}}
-    <div class="row g-3 mb-4">
-
-        <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #0d6efd !important; border-radius: 12px;">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #e7f1ff;">
-                            <i class="bi bi-calendar3 fs-4" style="color: #0d6efd;"></i>
-                        </div>
-                        <span class="badge rounded-pill"
-                            style="background: #e7f1ff; color: #0d6efd; font-size: 0.75rem;">All</span>
-                    </div>
-                    <h3 class="fw-bold mb-1">{{ $availabilities->total() }}</h3>
-                    <p class="text-muted mb-0 small">Total Slots</p>
-                </div>
+    {{-- Stats Cards --}}
+    <div class="stats-container">
+        <div class="stat-item stat-total">
+            <div class="stat-icon">
+                <i class="bi bi-calendar3"></i>
             </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ $availabilities->total() }}</span>
+                <span class="stat-label">Total Slots</span>
+            </div>
+            <div class="stat-badge">All Time</div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #198754 !important; border-radius: 12px;">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #e8f5ee;">
-                            <i class="bi bi-calendar-check fs-4" style="color: #198754;"></i>
-                        </div>
-                        <span class="badge rounded-pill"
-                            style="background: #e8f5ee; color: #198754; font-size: 0.75rem;">Future</span>
-                    </div>
-                    <h3 class="fw-bold mb-1">{{ $upcomingCount }}</h3>
-                    <p class="text-muted mb-0 small">Upcoming Slots</p>
-                </div>
+        <div class="stat-item stat-upcoming">
+            <div class="stat-icon">
+                <i class="bi bi-calendar-check"></i>
             </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ $upcomingCount }}</span>
+                <span class="stat-label">Upcoming Slots</span>
+            </div>
+            <div class="stat-badge">Future</div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #ffc107 !important; border-radius: 12px;">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #fff8e1;">
-                            <i class="bi bi-sun fs-4" style="color: #ffc107;"></i>
-                        </div>
-                        <span class="badge rounded-pill"
-                            style="background: #fff8e1; color: #e6a800; font-size: 0.75rem;">Now</span>
-                    </div>
-                    <h3 class="fw-bold mb-1">{{ $todayCount }}</h3>
-                    <p class="text-muted mb-0 small">Today's Slots</p>
-                </div>
+        <div class="stat-item stat-today">
+            <div class="stat-icon">
+                <i class="bi bi-calendar-day"></i>
             </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ $todayCount }}</span>
+                <span class="stat-label">Today's Slots</span>
+            </div>
+            <div class="stat-badge">Active</div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #6c757d !important; border-radius: 12px;">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #f8f9fa;">
-                            <i class="bi bi-clock-history fs-4" style="color: #6c757d;"></i>
-                        </div>
-                        <span class="badge rounded-pill"
-                            style="background: #f8f9fa; color: #6c757d; font-size: 0.75rem;">Done</span>
-                    </div>
-                    <h3 class="fw-bold mb-1">{{ $pastCount }}</h3>
-                    <p class="text-muted mb-0 small">Past Slots</p>
-                </div>
+        <div class="stat-item stat-past">
+            <div class="stat-icon">
+                <i class="bi bi-clock-history"></i>
             </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ $pastCount }}</span>
+                <span class="stat-label">Past Slots</span>
+            </div>
+            <div class="stat-badge">Archived</div>
         </div>
-
     </div>
 
-    {{-- ── Availability Table ── --}}
-    <div class="card border-0 shadow-sm" style="border-radius: 12px;">
-        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-            <h6 class="fw-bold mb-0">Time Slots</h6>
-            <small class="text-muted">All your scheduled availability</small>
-        </div>
-        <div class="card-body p-0 pt-3" style="overflow: visible;">
-            <div class="table-responsive" style="overflow: visible;">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr style="background: #f8f9fa;">
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">#</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Date</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Day</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Start Time</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">End Time</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Duration</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Status</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($availabilities as $slot)
-                        @php
-                        $start = \Carbon\Carbon::parse($slot->start_time);
-                        $end = \Carbon\Carbon::parse($slot->end_time);
-                        $duration = $start->diffInMinutes($end);
-                        $hours = intdiv($duration, 60);
-                        $mins = $duration % 60;
-                        $durationLabel = ($hours > 0 ? $hours . 'h ' : '') . ($mins > 0 ? $mins . 'm' : '');
-                        @endphp
-                        <tr>
-                            <td class="px-4 border-0 text-muted small">
-                                {{ ($availabilities->currentPage() - 1) * $availabilities->perPage() + $loop->iteration
-                                }}
-                            </td>
-                            <td class="px-4 border-0">
-                                <div class="fw-medium small">
-                                    {{ \Carbon\Carbon::parse($slot->available_date)->format('d M Y') }}
-                                </div>
-                            </td>
-                            <td class="px-4 border-0">
-                                <small class="text-muted">
-                                    {{ \Carbon\Carbon::parse($slot->available_date)->format('l') }}
-                                </small>
-                            </td>
-                            <td class="px-4 border-0">
-                                <span class="fw-medium small">{{ $start->format('h:i A') }}</span>
-                            </td>
-                            <td class="px-4 border-0">
-                                <span class="fw-medium small">{{ $end->format('h:i A') }}</span>
-                            </td>
-                            <td class="px-4 border-0">
-                                <span class="badge rounded-pill px-3 py-2"
-                                    style="background: #e7f1ff; color: #0d6efd; font-size: 0.75rem;">
-                                    <i class="bi bi-hourglass-split me-1"></i>{{ $durationLabel }}
-                                </span>
-                            </td>
-                            <td class="px-4 border-0">
-                                @php $availDate = \Carbon\Carbon::parse($slot->available_date); @endphp
-                                @if($availDate->isPast() && !$availDate->isToday())
-                                <span class="badge rounded-pill px-3 py-2"
-                                    style="background: #f8f9fa; color: #6c757d; font-size: 0.75rem;">
-                                    <i class="bi bi-clock-history me-1"></i> Past
-                                </span>
-                                @elseif($availDate->isToday())
-                                <span class="badge rounded-pill px-3 py-2"
-                                    style="background: #fff8e1; color: #e6a800; font-size: 0.75rem;">
-                                    <i class="bi bi-sun me-1"></i> Today
-                                </span>
-                                @else
-                                <span class="badge rounded-pill px-3 py-2"
-                                    style="background: #e8f5ee; color: #198754; font-size: 0.75rem;">
-                                    <i class="bi bi-check-circle me-1"></i> Upcoming
-                                </span>
-                                @endif
-                            </td>
-                            <td class="px-4 border-0 text-center">
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-outline-secondary rounded-3 px-2" type="button"
-                                        data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-three-dots"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0"
-                                        style="border-radius: 10px; min-width: 140px;">
-                                        <li>
-                                            <button type="button" class="dropdown-item rounded-2 py-2" onclick="openEditModal(
-                                                            {{ $slot->id }},
-                                                            '{{ \Carbon\Carbon::parse($slot->available_date)->format('Y-m-d') }}',
-                                                            '{{ $start->format('H:i') }}',
-                                                            '{{ $end->format('H:i') }}'
-                                                        )">
-                                                <i class="bi bi-pencil me-2 text-warning"></i> Edit
-                                            </button>
-                                        </li>
-                                        <li>
-                                            <hr class="dropdown-divider my-1">
-                                        </li>
-                                        <li>
-                                            <form method="POST"
-                                                action="{{ route('doctor.availabilities.destroy', $slot) }}"
-                                                onsubmit="return confirm('Delete this time slot?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="dropdown-item rounded-2 py-2 text-danger">
-                                                    <i class="bi bi-trash me-2"></i> Delete
-                                                </button>
-                                            </form>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="8" class="text-center py-5 text-muted border-0">
-                                <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i>
-                                <div class="fw-medium">No time slots added yet</div>
-                                <small>Click "Add Time Slot" to set your availability.</small>
-                            </td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+    {{-- Availability Table --}}
+    <div class="table-container">
+        <div class="table-header">
+            <div>
+                <h3 class="table-title">Scheduled Time Slots</h3>
+                <p class="table-subtitle">Manage your availability for patient appointments</p>
             </div>
+            <div class="table-info">
+                <i class="bi bi-database"></i>
+                <span>{{ $availabilities->total() }} slots total</span>
+            </div>
+        </div>
 
-            {{-- Pagination --}}
-            @if(method_exists($availabilities, 'hasPages') && $availabilities->hasPages())
-            <div class="px-4 py-3 border-top d-flex align-items-center justify-content-between">
-                <small class="text-muted">
-                    Showing {{ $availabilities->firstItem() }} to {{ $availabilities->lastItem() }}
-                    of {{ $availabilities->total() }} slots
-                </small>
+        <div class="table-wrapper">
+            <table class="availability-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Day</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($availabilities as $slot)
+                    @php
+                    $start = \Carbon\Carbon::parse($slot->start_time);
+                    $end = \Carbon\Carbon::parse($slot->end_time);
+                    $duration = $start->diffInMinutes($end);
+                    $hours = intdiv($duration, 60);
+                    $mins = $duration % 60;
+                    $durationLabel = ($hours > 0 ? $hours . 'h ' : '') . ($mins > 0 ? $mins . 'm' : '');
+                    @endphp
+                    <tr>
+                        <td class="col-index">
+                            {{ ($availabilities->currentPage() - 1) * $availabilities->perPage() + $loop->iteration }}
+                        </td>
+                        <td class="col-date">
+                            <strong>{{ \Carbon\Carbon::parse($slot->available_date)->format('d M Y') }}</strong>
+                        </td>
+                        <td class="col-day">
+                            {{ \Carbon\Carbon::parse($slot->available_date)->format('l') }}
+                        </td>
+                        <td class="col-time">
+                            <i class="bi bi-clock"></i> {{ $start->format('h:i A') }}
+                        </td>
+                        <td class="col-time">
+                            <i class="bi bi-clock"></i> {{ $end->format('h:i A') }}
+                        </td>
+                        <td class="col-duration">
+                            <span class="duration-badge">
+                                <i class="bi bi-hourglass-split"></i> {{ $durationLabel }}
+                            </span>
+                        </td>
+                        <td class="col-status">
+                            @php $availDate = \Carbon\Carbon::parse($slot->available_date); @endphp
+                            @if($availDate->isPast() && !$availDate->isToday())
+                            <span class="status-badge status-past">Past</span>
+                            @elseif($availDate->isToday())
+                            <span class="status-badge status-today">Today</span>
+                            @else
+                            <span class="status-badge status-upcoming">Upcoming</span>
+                            @endif
+                        </td>
+                        <td class="col-actions">
+                            <div class="action-menu">
+                                <button type="button" class="action-trigger" onclick="openEditModal(
+                                    {{ $slot->id }},
+                                    '{{ \Carbon\Carbon::parse($slot->available_date)->format('Y-m-d') }}',
+                                    '{{ $start->format('H:i') }}',
+                                    '{{ $end->format('H:i') }}'
+                                )">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <form method="POST" action="{{ route('doctor.availabilities.destroy', $slot) }}"
+                                    onsubmit="return confirm('Delete this time slot?')" style="display: inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="action-trigger action-delete">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            <div class="empty-state-content">
+                                <i class="bi bi-calendar-x"></i>
+                                <h4>No time slots added</h4>
+                                <p>Click "Add Time Slot" to set your availability for patient appointments.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if(method_exists($availabilities, 'hasPages') && $availabilities->hasPages())
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Showing {{ $availabilities->firstItem() }} to {{ $availabilities->lastItem() }}
+                of {{ $availabilities->total() }} slots
+            </div>
+            <div class="pagination-links">
                 {{ $availabilities->links() }}
             </div>
-            @endif
-
         </div>
+        @endif
     </div>
 
-    {{-- ── Add Slot Modal ── --}}
+    {{-- ── Add Slot Modal (ORIGINAL WORKING CODE - PRESERVED) ── --}}
     <div class="modal fade" id="addSlotModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow" style="border-radius: 12px;">
@@ -339,7 +296,7 @@
         </div>
     </div>
 
-    {{-- ── Edit Slot Modal ── --}}
+    {{-- ── Edit Slot Modal (ORIGINAL WORKING CODE - PRESERVED) ── --}}
     <div class="modal fade" id="editSlotModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow" style="border-radius: 12px;">
@@ -422,5 +379,407 @@
             new bootstrap.Modal(document.getElementById('addSlotModal')).show();
         @endif
     </script>
+
+    <style>
+        /* ====== MODERN UI STYLES (Visual Only) ====== */
+        
+        /* Header */
+        .availability-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-icon-container {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #1e6b48 0%, #145c3e 100%);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header-icon-container i {
+            font-size: 28px;
+            color: white;
+        }
+
+        .header-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1a2c3e;
+            margin: 0 0 6px 0;
+        }
+
+        .header-description {
+            font-size: 0.85rem;
+            color: #6c7a8a;
+            margin: 0;
+        }
+
+        .btn-primary-outline {
+            background: transparent;
+            border: 2px solid #1e6b48;
+            color: #1e6b48;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary-outline:hover {
+            background: #1e6b48;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 107, 72, 0.2);
+        }
+
+        /* Alerts */
+        .alert-modern {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .alert-success-modern {
+            background: #e8f5ee;
+            border-left: 4px solid #1e6b48;
+            color: #145c3e;
+        }
+
+        .alert-error-modern {
+            background: #fef0ef;
+            border-left: 4px solid #dc2626;
+            color: #b91c1c;
+        }
+
+        .alert-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            margin-left: auto;
+            color: inherit;
+            opacity: 0.6;
+        }
+
+        .alert-close:hover { opacity: 1; }
+
+        /* Stats Container */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-item {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            cursor: pointer;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-total .stat-icon { background: #e8f4fd; color: #0f5c8e; }
+        .stat-upcoming .stat-icon { background: #e8f5ee; color: #1e6b48; }
+        .stat-today .stat-icon { background: #fef6e6; color: #e6a017; }
+        .stat-past .stat-icon { background: #f1f5f9; color: #6c7a8a; }
+
+        .stat-info {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1a2c3e;
+            line-height: 1;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #6c7a8a;
+            font-weight: 500;
+        }
+
+        .stat-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            font-size: 0.65rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .stat-total .stat-badge { background: #e8f4fd; color: #0f5c8e; }
+        .stat-upcoming .stat-badge { background: #e8f5ee; color: #1e6b48; }
+        .stat-today .stat-badge { background: #fef6e6; color: #e6a017; }
+        .stat-past .stat-badge { background: #f1f5f9; color: #6c7a8a; }
+
+        /* Table Container */
+        .table-container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 24px 28px 0 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1a2c3e;
+            margin: 0 0 4px 0;
+        }
+
+        .table-subtitle {
+            font-size: 0.75rem;
+            color: #6c7a8a;
+            margin: 0;
+        }
+
+        .table-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            color: #1e6b48;
+            font-weight: 500;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            padding: 0 20px 20px 20px;
+        }
+
+        .availability-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .availability-table thead th {
+            text-align: left;
+            padding: 16px 12px;
+            background: #f8fafc;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6c7a8a;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .availability-table tbody td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #eef2f6;
+            font-size: 0.85rem;
+            color: #1a2c3e;
+        }
+
+        .availability-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .col-index {
+            font-weight: 600;
+            color: #1e6b48;
+            width: 50px;
+        }
+
+        .col-date strong {
+            font-weight: 600;
+            color: #1a2c3e;
+        }
+
+        .col-day {
+            color: #6c7a8a;
+        }
+
+        .col-time i {
+            margin-right: 6px;
+            color: #1e6b48;
+            font-size: 0.75rem;
+        }
+
+        .duration-badge {
+            background: #e8f4fd;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #0f5c8e;
+        }
+
+        .duration-badge i {
+            margin-right: 4px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .status-upcoming {
+            background: #e8f5ee;
+            color: #1e6b48;
+        }
+
+        .status-today {
+            background: #fef6e6;
+            color: #e6a017;
+        }
+
+        .status-past {
+            background: #f1f5f9;
+            color: #6c7a8a;
+        }
+
+        .action-menu {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-trigger {
+            background: transparent;
+            border: none;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #6c7a8a;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-trigger:hover {
+            background: #e8f5ee;
+            color: #1e6b48;
+        }
+
+        .action-delete:hover {
+            background: #fef0ef;
+            color: #dc2626;
+        }
+
+        /* Pagination */
+        .pagination-container {
+            padding: 20px 28px;
+            border-top: 1px solid #eef2f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .pagination-info {
+            font-size: 0.75rem;
+            color: #6c7a8a;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-state-content i {
+            font-size: 48px;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .empty-state-content h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1a2c3e;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-content p {
+            font-size: 0.8rem;
+            color: #6c7a8a;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .availability-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+            .modal-body {
+                padding: 1rem;
+            }
+        }
+    </style>
 
 </x-app-layout>

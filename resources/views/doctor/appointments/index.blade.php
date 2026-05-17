@@ -17,18 +17,16 @@
     </div>
     @endif
 
-    {{-- ── Stats ── --}}
+    {{-- Stats Cards --}}
     <div class="row g-3 mb-4">
         <div class="col-sm-4">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #ffc107 !important; border-radius: 12px;">
+            <div class="card border-0 shadow-sm h-100 stat-card stat-card-today">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #fff8e1;">
-                            <i class="bi bi-sun fs-4" style="color: #ffc107;"></i>
+                        <div class="stat-icon stat-icon-today">
+                            <i class="bi bi-sun fs-4"></i>
                         </div>
-                        <span class="badge rounded-pill"
-                            style="background: #fff8e1; color: #e6a800; font-size: 0.75rem;">Now</span>
+                        <span class="stat-badge stat-badge-today">Now</span>
                     </div>
                     <h3 class="fw-bold mb-1">{{ $totalToday }}</h3>
                     <p class="text-muted mb-0 small">Today</p>
@@ -36,15 +34,13 @@
             </div>
         </div>
         <div class="col-sm-4">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #0dcaf0 !important; border-radius: 12px;">
+            <div class="card border-0 shadow-sm h-100 stat-card stat-card-upcoming">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #e0f7fc;">
-                            <i class="bi bi-clock-fill fs-4" style="color: #0dcaf0;"></i>
+                        <div class="stat-icon stat-icon-upcoming">
+                            <i class="bi bi-clock-fill fs-4"></i>
                         </div>
-                        <span class="badge rounded-pill"
-                            style="background: #e0f7fc; color: #0097a7; font-size: 0.75rem;">Soon</span>
+                        <span class="stat-badge stat-badge-upcoming">Soon</span>
                     </div>
                     <h3 class="fw-bold mb-1">{{ $totalUpcoming }}</h3>
                     <p class="text-muted mb-0 small">Upcoming</p>
@@ -52,15 +48,13 @@
             </div>
         </div>
         <div class="col-sm-4">
-            <div class="card border-0 shadow-sm h-100"
-                style="border-left: 4px solid #198754 !important; border-radius: 12px;">
+            <div class="card border-0 shadow-sm h-100 stat-card stat-card-completed">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-3 p-2" style="background: #e8f5ee;">
-                            <i class="bi bi-check-circle-fill fs-4" style="color: #198754;"></i>
+                        <div class="stat-icon stat-icon-completed">
+                            <i class="bi bi-check-circle-fill fs-4"></i>
                         </div>
-                        <span class="badge rounded-pill"
-                            style="background: #e8f5ee; color: #198754; font-size: 0.75rem;">Done</span>
+                        <span class="stat-badge stat-badge-completed">Done</span>
                     </div>
                     <h3 class="fw-bold mb-1">{{ $totalCompleted }}</h3>
                     <p class="text-muted mb-0 small">Completed</p>
@@ -69,78 +63,61 @@
         </div>
     </div>
 
-    {{-- ── Filters ── --}}
-    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+    {{-- Filters --}}
+    <div class="card border-0 shadow-sm mb-4 filter-card">
         <div class="card-body px-4 py-3">
-            <form method="GET" action="{{ route('doctor.appointments.index') }}" class="row g-2 align-items-end">
-
-                {{-- Status filter --}}
+            <form method="GET" action="{{ route('doctor.appointments.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label small text-muted mb-1">Filter by Status</label>
-                    <select name="status" class="form-select">
+                    <label class="form-label fw-semibold small mb-1">Filter by Status</label>
+                    <select name="status" class="form-select form-select-sm">
                         <option value="">All Statuses</option>
-                        <option value="pending" {{ request('status')==='pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="confirmed" {{ request('status')==='confirmed' ? 'selected' : '' }}>Confirmed
-                        </option>
-                        <option value="completed" {{ request('status')==='completed' ? 'selected' : '' }}>Completed
-                        </option>
-                        <option value="cancelled" {{ request('status')==='cancelled' ? 'selected' : '' }}>Cancelled
-                        </option>
-                        <option value="rescheduled" {{ request('status')==='rescheduled' ? 'selected' : '' }}>
-                            Rescheduled</option>
+                        @foreach(['pending','confirmed','completed','cancelled','rescheduled'] as $status)
+                            <option value="{{ $status }}" {{ request('status') === $status ? 'selected' : '' }}>
+                                {{ ucfirst($status) }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
-
-                {{-- Date filter --}}
                 <div class="col-md-4">
-                    <label class="form-label small text-muted mb-1">Filter by Date</label>
-                    <input type="date" name="date" value="{{ request('date') }}" class="form-control">
+                    <label class="form-label fw-semibold small mb-1">Filter by Date</label>
+                    <input type="date" name="date" value="{{ request('date') }}" class="form-control form-control-sm">
                 </div>
-
                 <div class="col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary px-4">
+                    <button type="submit" class="btn btn-primary btn-sm px-4">
                         <i class="bi bi-funnel me-1"></i> Filter
                     </button>
-                    <a href="{{ route('doctor.appointments.index') }}" class="btn btn-outline-secondary px-3">
+                    <a href="{{ route('doctor.appointments.index') }}" class="btn btn-outline-secondary btn-sm px-3">
                         <i class="bi bi-x-lg"></i>
                     </a>
                 </div>
-
             </form>
         </div>
     </div>
 
-    {{-- ── Appointments Table ── --}}
-    <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+    {{-- Appointments Table --}}
+    <div class="card border-0 shadow-sm table-card">
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 appointments-table">
                     <thead>
-                        <tr style="background: #f8f9fa;">
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">#</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Patient</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Date & Time</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Status</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Actions</th>
+                        <tr>
+                            <th class="px-4 py-3">#</th>
+                            <th class="px-4 py-3">Patient</th>
+                            <th class="px-4 py-3">Date & Time</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($appointments as $appointment)
                         @php
-                        $statusStyles = [
-                        'pending' => 'background: #fff8e1; color: #e6a800;',
-                        'confirmed' => 'background: #e7f1ff; color: #0d6efd;',
-                        'completed' => 'background: #e8f5ee; color: #198754;',
-                        'cancelled' => 'background: #fdecea; color: #dc3545;',
-                        'rescheduled' => 'background: #f3e8ff; color: #7c3aed;',
-                        ];
-                        $statusIcons = [
-                        'pending' => 'bi-clock',
-                        'confirmed' => 'bi-check-circle',
-                        'completed' => 'bi-check-circle-fill',
-                        'cancelled' => 'bi-x-circle',
-                        'rescheduled' => 'bi-arrow-repeat',
-                        ];
+                            $statusStyles = [
+                                'pending'    => ['class' => 'status-badge status-pending', 'icon' => 'bi-clock'],
+                                'confirmed'  => ['class' => 'status-badge status-confirmed', 'icon' => 'bi-check-circle'],
+                                'completed'  => ['class' => 'status-badge status-completed', 'icon' => 'bi-check-circle-fill'],
+                                'cancelled'  => ['class' => 'status-badge status-cancelled', 'icon' => 'bi-x-circle'],
+                                'rescheduled'=> ['class' => 'status-badge status-rescheduled', 'icon' => 'bi-arrow-repeat'],
+                            ];
                         @endphp
                         <tr>
                             <td class="px-4 border-0 text-muted small">
@@ -148,15 +125,13 @@
                             </td>
                             <td class="px-4 border-0">
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
-                                        style="width: 38px; height: 38px; font-size: 0.75rem; background: #198754;">
-                                        {{ strtoupper(substr($appointment->patient->first_name, 0, 1)) }}{{
-                                        strtoupper(substr($appointment->patient->last_name, 0, 1)) }}
+                                    <div class="patient-avatar">
+                                        {{ strtoupper(substr($appointment->patient->first_name, 0, 1)) }}
+                                        {{ strtoupper(substr($appointment->patient->last_name, 0, 1)) }}
                                     </div>
                                     <div>
-                                        <div class="fw-medium small">
-                                            {{ $appointment->patient->first_name }} {{ $appointment->patient->last_name
-                                            }}
+                                        <div class="fw-semibold small">
+                                            {{ $appointment->patient->first_name }} {{ $appointment->patient->last_name }}
                                         </div>
                                         <small class="text-muted">
                                             {{ ucfirst($appointment->patient->gender ?? '—') }},
@@ -166,7 +141,7 @@
                                 </div>
                             </td>
                             <td class="px-4 border-0">
-                                <div class="fw-medium small">
+                                <div class="fw-semibold small">
                                     {{ $appointment->appointment_date->format('d M Y') }}
                                 </div>
                                 <small class="text-muted">
@@ -174,23 +149,19 @@
                                 </small>
                             </td>
                             <td class="px-4 border-0">
-                                <span class="badge rounded-pill px-3 py-2"
-                                    style="{{ $statusStyles[$appointment->status] ?? '' }} font-size: 0.75rem;">
-                                    <i class="bi {{ $statusIcons[$appointment->status] ?? 'bi-circle' }} me-1"></i>
+                                <span class="{{ $statusStyles[$appointment->status]['class'] ?? 'status-badge' }}">
+                                    <i class="bi {{ $statusStyles[$appointment->status]['icon'] ?? 'bi-circle' }} me-1"></i>
                                     {{ ucfirst($appointment->status) }}
                                 </span>
                             </td>
                             <td class="px-4 border-0 text-center">
                                 <div class="dropdown">
-                                    <button class="btn btn-sm btn-outline-secondary rounded-3 px-2" type="button"
-                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <button class="btn-action-dropdown" data-bs-toggle="dropdown">
                                         <i class="bi bi-three-dots"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0"
-                                        style="border-radius: 10px; min-width: 140px;">
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                                         <li>
-                                            <a class="dropdown-item rounded-2 py-2"
-                                                href="{{ route('doctor.appointments.show', $appointment) }}">
+                                            <a class="dropdown-item" href="{{ route('doctor.appointments.show', $appointment) }}">
                                                 <i class="bi bi-eye me-2 text-primary"></i> View
                                             </a>
                                         </li>
@@ -200,9 +171,9 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="text-center py-5 text-muted border-0">
+                            <td colspan="5" class="text-center py-5 text-muted">
                                 <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i>
-                                <div class="fw-medium">No appointments found</div>
+                                <div class="fw-semibold">No appointments found</div>
                                 <small>Try adjusting your filters.</small>
                             </td>
                         </tr>
@@ -212,7 +183,7 @@
             </div>
 
             @if(method_exists($appointments, 'hasPages') && $appointments->hasPages())
-            <div class="px-4 py-3 border-top d-flex align-items-center justify-content-between">
+            <div class="px-4 py-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <small class="text-muted">
                     Showing {{ $appointments->firstItem() }} to {{ $appointments->lastItem() }}
                     of {{ $appointments->total() }} appointments
@@ -220,8 +191,128 @@
                 {{ $appointments->links() }}
             </div>
             @endif
-
         </div>
     </div>
+
+    {{-- Custom Styles (only visual) --}}
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --primary-light: #e7f1ff;
+            --success: #198754;
+            --success-light: #e8f5ee;
+            --warning: #ffc107;
+            --warning-light: #fff8e1;
+            --info: #0dcaf0;
+            --info-light: #e0f7fc;
+            --danger: #dc3545;
+            --danger-light: #fdecea;
+            --purple: #7c3aed;
+            --purple-light: #f3e8ff;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-600: #6c757d;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border-radius: 16px;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        .stat-card-today { border-left: 4px solid var(--warning); }
+        .stat-card-upcoming { border-left: 4px solid var(--info); }
+        .stat-card-completed { border-left: 4px solid var(--success); }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stat-icon-today { background: var(--warning-light); color: #e6a800; }
+        .stat-icon-upcoming { background: var(--info-light); color: #0097a7; }
+        .stat-icon-completed { background: var(--success-light); color: var(--success); }
+
+        .stat-badge {
+            font-size: 0.7rem;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-weight: 500;
+        }
+        .stat-badge-today { background: var(--warning-light); color: #b87c00; }
+        .stat-badge-upcoming { background: var(--info-light); color: #007a8a; }
+        .stat-badge-completed { background: var(--success-light); color: #0a5e44; }
+
+        /* Filter Card */
+        .filter-card {
+            border-radius: 16px;
+            background: white;
+        }
+
+        /* Table Card */
+        .table-card {
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .appointments-table thead tr {
+            background: var(--gray-100);
+            border-bottom: 1px solid var(--gray-200);
+        }
+        .appointments-table th {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--gray-600);
+        }
+
+        /* Patient Avatar */
+        .patient-avatar {
+            width: 38px;
+            height: 38px;
+            background: var(--success);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-pending { background: var(--warning-light); color: #b87c00; }
+        .status-confirmed { background: var(--primary-light); color: var(--primary); }
+        .status-completed { background: var(--success-light); color: var(--success); }
+        .status-cancelled { background: var(--danger-light); color: var(--danger); }
+        .status-rescheduled { background: var(--purple-light); color: var(--purple); }
+
+        /* Action Button */
+        .btn-action-dropdown {
+            background: transparent;
+            border: 1px solid var(--gray-200);
+            border-radius: 30px;
+            padding: 4px 12px;
+            color: var(--gray-600);
+            transition: all 0.2s;
+        }
+        .btn-action-dropdown:hover {
+            background: var(--gray-100);
+            border-color: var(--gray-600);
+        }
+    </style>
 
 </x-app-layout>
