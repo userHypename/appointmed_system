@@ -2,404 +2,383 @@
 
     <x-slot name="header">
         <div class="d-flex align-items-center justify-content-between">
-            <div>
-                <h5 class="fw-bold mb-0 text-primary fs-3">Reports</h5>
-                <small class="text-muted">System analytics and data summaries</small>
+            <div class="d-flex align-items-center gap-3">
+                <div class="reports-header-icon">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Analytics & Reports</h5>
+                    <small class="text-muted">View system statistics and performance metrics</small>
+                </div>
             </div>
-            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                <i class="bi bi-printer me-1"></i> Print Report
-            </button>
+            <div class="d-flex gap-2">
+                <button onclick="window.print()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+                <button onclick="exportToExcel()" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                    <i class="bi bi-file-excel"></i> Export
+                </button>
+            </div>
         </div>
     </x-slot>
 
-    {{-- ── Period Filter ── --}}
-    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-        <div class="card-body px-4 py-3">
-            <form method="GET" action="{{ route('admin.reports.index') }}"
-                class="d-flex align-items-center gap-3 flex-wrap">
-                <span class="text-muted small fw-semibold">Filter by Period:</span>
-                @foreach(['all' => 'All Time', 'daily' => 'Today', 'weekly' => 'This Week', 'monthly' => 'This Month']
-                as $value => $label)
-                <button type="submit" name="period" value="{{ $value }}" class="btn btn-sm rounded-pill px-3
-                                   {{ $period === $value ? 'btn-primary' : 'btn-outline-secondary' }}">
-                    {{ $label }}
-                </button>
-                @endforeach
-            </form>
-        </div>
-    </div>
+    <style>
+        .reports-header-icon {
+            width: 42px; height: 42px;
+            border-radius: 10px;
+            background: #EFF6FF;
+            color: #2563EB;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .stat-card {
+            background: #fff;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+        .stat-card:hover {
+            box-shadow: 0 8px 25px -8px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        .stat-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+        .stat-icon-primary { background: #EFF6FF; color: #2563EB; }
+        .stat-icon-success { background: #E8F5EE; color: #2E7D5E; }
+        .stat-icon-warning { background: #FEF6E6; color: #E6A017; }
+        .stat-icon-danger { background: #FEF0EF; color: #DC2626; }
+        .stat-icon-info { background: #E8F4FD; color: #0F5C8E; }
+        .stat-value { font-size: 1.8rem; font-weight: 700; color: #1E293B; margin: 0; }
+        .stat-label { font-size: 0.75rem; color: #64748B; margin: 5px 0 0; }
+        .report-section {
+            background: #fff;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .report-section-header {
+            padding: 16px 20px;
+            background: #F8FAFC;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .report-section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1E293B;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .table-reports {
+            width: 100%;
+        }
+        .table-reports thead th {
+            background: #F8FAFC;
+            padding: 12px 16px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748B;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .table-reports tbody td {
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            color: #1E293B;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .table-reports tbody tr:hover {
+            background: #F8FAFC;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .status-completed { background: #E8F5EE; color: #2E7D5E; }
+        .status-pending { background: #FEF6E6; color: #E6A017; }
+        .status-confirmed { background: #EFF6FF; color: #2563EB; }
+        .status-cancelled { background: #FEF0EF; color: #DC2626; }
+        .status-rescheduled { background: #F3E8FF; color: #7C3AED; }
+        @media print {
+            .btn, .top-nav, .sidebar, .cuf-footer, .cuf-btn-back {
+                display: none !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+            .stat-card {
+                break-inside: avoid;
+            }
+        }
+    </style>
 
-    {{-- ── Stats Cards ── --}}
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-2">
-            <div class="card border-0 shadow-sm h-100 text-center"
-                style="border-top: 4px solid #0d6efd; border-radius: 12px;">
-                <div class="card-body p-3">
-                    <h3 class="fw-bold mb-1" style="color: #0d6efd;">{{ $totalAppointments }}</h3>
-                    <small class="text-muted">Total</small>
+    <div class="container-fluid px-0">
+        
+        {{-- Stats Overview --}}
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="stat-icon stat-icon-primary">
+                            <i class="bi bi-calendar-week"></i>
+                        </div>
+                        <small class="text-muted">Total</small>
+                    </div>
+                    <h3 class="stat-value">{{ $totalAppointments ?? 0 }}</h3>
+                    <p class="stat-label">Total Appointments</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="stat-icon stat-icon-success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <small class="text-muted">Completed</small>
+                    </div>
+                    <h3 class="stat-value">{{ $completedAppointments ?? 0 }}</h3>
+                    <p class="stat-label">Completed Appointments</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="stat-icon stat-icon-warning">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <small class="text-muted">Pending</small>
+                    </div>
+                    <h3 class="stat-value">{{ $pendingAppointments ?? 0 }}</h3>
+                    <p class="stat-label">Pending Appointments</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="stat-icon stat-icon-info">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <small class="text-muted">Doctors</small>
+                    </div>
+                    <h3 class="stat-value">{{ $totalDoctors ?? 0 }}</h3>
+                    <p class="stat-label">Active Doctors</p>
                 </div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-2">
-            <div class="card border-0 shadow-sm h-100 text-center"
-                style="border-top: 4px solid #198754; border-radius: 12px;">
-                <div class="card-body p-3">
-                    <h3 class="fw-bold mb-1" style="color: #198754;">{{ $totalCompleted }}</h3>
-                    <small class="text-muted">Completed</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-2">
-            <div class="card border-0 shadow-sm h-100 text-center"
-                style="border-top: 4px solid #ffc107; border-radius: 12px;">
-                <div class="card-body p-3">
-                    <h3 class="fw-bold mb-1" style="color: #e6a800;">{{ $totalPending }}</h3>
-                    <small class="text-muted">Pending</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-2">
-            <div class="card border-0 shadow-sm h-100 text-center"
-                style="border-top: 4px solid #0dcaf0; border-radius: 12px;">
-                <div class="card-body p-3">
-                    <h3 class="fw-bold mb-1" style="color: #0097a7;">{{ $totalConfirmed }}</h3>
-                    <small class="text-muted">Confirmed</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-2">
-            <div class="card border-0 shadow-sm h-100 text-center"
-                style="border-top: 4px solid #dc3545; border-radius: 12px;">
-                <div class="card-body p-3">
-                    <h3 class="fw-bold mb-1" style="color: #dc3545;">{{ $totalCancelled }}</h3>
-                    <small class="text-muted">Cancelled</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-2">
-            <div class="card border-0 shadow-sm h-100 text-center"
-                style="border-top: 4px solid #7c3aed; border-radius: 12px;">
-                <div class="card-body p-3">
-                    <h3 class="fw-bold mb-1" style="color: #7c3aed;">{{ $totalRescheduled }}</h3>
-                    <small class="text-muted">Rescheduled</small>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    {{-- ── Appointment Summary (vw_appointment_summary) ── --}}
-    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge rounded-pill px-2 py-1"
-                    style="background: #e7f1ff; color: #0d6efd; font-size: 0.7rem;">
-                    DATABASE VIEW
-                </span>
-                <span class="text-muted small font-monospace">vw_appointment_summary</span>
+        {{-- Appointment Summary Table --}}
+        <div class="report-section">
+            <div class="report-section-header">
+                <h5 class="report-section-title">
+                    <i class="bi bi-table"></i> Appointment Summary
+                </h5>
             </div>
-            <h6 class="fw-bold mb-0">Appointment Summary</h6>
-            <small class="text-muted">All appointments with patient and doctor details</small>
-        </div>
-        <div class="card-body p-0 pt-3">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table-reports table">
                     <thead>
-                        <tr style="background: #f8f9fa;">
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Date</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Time</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Patient</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Gender</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Blood Type</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Doctor</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Specialty</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Service</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Price</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Status</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Notes</th>
-                            <th class="px-4 py-3 text-muted fw-normal small border-0">Booked Date</th>
+                        <tr>
+                            <th>#</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Created</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($appointments as $appt)
-                        @php
-                        $statusStyles = [
-                        'pending' => 'background: #fff8e1; color: #e6a800;',
-                        'confirmed' => 'background: #e7f1ff; color: #0d6efd;',
-                        'completed' => 'background: #e8f5ee; color: #198754;',
-                        'cancelled' => 'background: #fdecea; color: #dc3545;',
-                        'rescheduled' => 'background: #f3e8ff; color: #7c3aed;',
-                        ];
-                        @endphp
+                        @forelse($appointments ?? [] as $index => $appointment)
                         <tr>
-                            <td class="px-4 border-0 small fw-medium">
-                                {{ \Carbon\Carbon::parse($appt->appointment_date)->format('d M Y') }}
+                            <td>{{ $index + 1 }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" 
+                                         style="width: 32px; height: 32px; font-size: 0.7rem; font-weight: 600;">
+                                        {{ strtoupper(substr($appointment->patient_first_name ?? 'N', 0, 1)) }}
+                                        {{ strtoupper(substr($appointment->patient_last_name ?? 'A', 0, 1)) }}
+                                    </div>
+                                    <span>
+                                        {{ $appointment->patient_first_name ?? 'N/A' }} 
+                                        {{ $appointment->patient_last_name ?? '' }}
+                                    </span>
+                                </div>
                             </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ \Carbon\Carbon::parse($appt->appointment_time)->format('h:i A') }}
-                            </td>
-                            <td class="px-4 border-0 small fw-medium">
-                                {{ $appt->patient_name }}
-                            </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ ucfirst($appt->patient_gender ?? '—') }}
-                            </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ $appt->patient_blood_type ?? '—' }}
-                            </td>
-                            <td class="px-4 border-0 small fw-medium">
-                                {{ $appt->doctor_name }}
-                            </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ $appt->doctor_specialty ?? 'General' }}
-                            </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ $appt->service_name ?? '—' }}
-                            </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ $appt->service_price ? '₱' . number_format($appt->service_price, 2) : '—' }}
-                            </td>
-                            <td class="px-4 border-0">
-                                <span class="badge rounded-pill px-3 py-2"
-                                    style="{{ $statusStyles[$appt->status] ?? '' }} font-size: 0.7rem;">
-                                    {{ ucfirst($appt->status) }}
+                            <td>Dr. {{ $appointment->doctor_first_name ?? '' }} {{ $appointment->doctor_last_name ?? '' }}</td>
+                            <td>{{ isset($appointment->appointment_date) ? \Carbon\Carbon::parse($appointment->appointment_date)->format('M d, Y') : 'N/A' }}</td>
+                            <td>{{ isset($appointment->appointment_time) ? \Carbon\Carbon::parse($appointment->appointment_time)->format('h:i A') : 'N/A' }}</td>
+                            <td>
+                                @php
+                                    $statusClass = match($appointment->status ?? 'pending') {
+                                        'completed' => 'status-completed',
+                                        'confirmed' => 'status-confirmed',
+                                        'pending' => 'status-pending',
+                                        'cancelled' => 'status-cancelled',
+                                        'rescheduled' => 'status-rescheduled',
+                                        default => 'status-pending'
+                                    };
+                                @endphp
+                                <span class="status-badge {{ $statusClass }}">
+                                    {{ ucfirst($appointment->status ?? 'Pending') }}
                                 </span>
                             </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ Str::limit($appt->notes, 30) ?? '—' }}
-                            </td>
-                            <td class="px-4 border-0 small text-muted">
-                                {{ $appt->booked_at ? \Carbon\Carbon::parse($appt->booked_at)->format('d M Y h:i A') :
-                                '—' }}
-                            </td>
+                            <td>{{ isset($appointment->created_at) ? \Carbon\Carbon::parse($appointment->created_at)->format('M d, Y') : 'N/A' }}</td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="12" class="text-center py-4 text-muted border-0">
-                                <i class="bi bi-calendar-x fs-2 d-block mb-2 opacity-25"></i>
-                                No appointments found for this period.
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+                                No appointment data available
                             </td>
                         </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
+        </div>
 
-            @if(method_exists($appointments, 'hasPages') && $appointments->hasPages())
-            <div class="px-4 py-3 border-top d-flex align-items-center justify-content-between">
-                <small class="text-muted">
-                    Showing {{ $appointments->firstItem() }} to {{ $appointments->lastItem() }}
-                    of {{ $appointments->total() }} appointments
-                </small>
-                {{ $appointments->links() }}
+        {{-- Doctor Performance --}}
+        <div class="report-section">
+            <div class="report-section-header">
+                <h5 class="report-section-title">
+                    <i class="bi bi-hospital"></i> Doctor Performance
+                </h5>
             </div>
-            @endif
+            <div class="table-responsive">
+                <table class="table-reports table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Doctor Name</th>
+                            <th>Specialty</th>
+                            <th>Total Appointments</th>
+                            <th>Completed</th>
+                            <th>Cancelled</th>
+                            <th>Completion Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($doctorPerformance ?? [] as $index => $doctor)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td>Dr. {{ $doctor->first_name ?? '' }} {{ $doctor->last_name ?? '' }}</td>
+                            <td>{{ $doctor->specialty ?? 'General' }}</td>
+                            <td class="fw-semibold">{{ $doctor->total_appointments ?? 0 }}</td>
+                            <td class="text-success">{{ $doctor->completed_appointments ?? 0 }}</td>
+                            <td class="text-danger">{{ $doctor->cancelled_appointments ?? 0 }}</td>
+                            <td>
+                                @php
+                                    $total = ($doctor->total_appointments ?? 0);
+                                    $completed = ($doctor->completed_appointments ?? 0);
+                                    $rate = $total > 0 ? round(($completed / $total) * 100) : 0;
+                                @endphp
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px; width: 80px;">
+                                        <div class="progress-bar bg-success" style="width: {{ $rate }}%"></div>
+                                    </div>
+                                    <small class="text-muted">{{ $rate }}%</small>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+                                No doctor performance data available
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Patient Visit History --}}
+        <div class="report-section">
+            <div class="report-section-header">
+                <h5 class="report-section-title">
+                    <i class="bi bi-people"></i> Patient Visit History
+                </h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table-reports table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Patient Name</th>
+                            <th>Total Visits</th>
+                            <th>Last Visit</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($patientVisits ?? [] as $index => $patient)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td>{{ $patient->first_name ?? '' }} {{ $patient->last_name ?? '' }}</td>
+                            <td class="fw-semibold">{{ $patient->total_visits ?? 0 }}</td>
+                            <td>{{ isset($patient->last_visit) ? \Carbon\Carbon::parse($patient->last_visit)->format('M d, Y') : 'N/A' }}</td>
+                            <td>
+                                <span class="status-badge status-completed">
+                                    <i class="bi bi-check-circle-fill me-1" style="font-size: 0.6rem;"></i>
+                                    Active
+                                </span>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+                                No patient visit data available
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
-    <div class="row g-4">
-
-        {{-- ── Doctor Performance (vw_doctor_performance) ── --}}
-        <div class="col">
-            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
-                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                        <span class="badge rounded-pill px-2 py-1"
-                            style="background: #e0f7fc; color: #0097a7; font-size: 0.7rem;">
-                            DATABASE VIEW
-                        </span>
-                        <span class="text-muted small font-monospace">vw_doctor_performance</span>
-                    </div>
-                    <h6 class="fw-bold mb-0">Doctor Performance</h6>
-                    <small class="text-muted">Appointment stats per doctor</small>
-                </div>
-                <div class="card-body p-0 pt-3">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr style="background: #f8f9fa;">
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Doctor</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Specialty</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Total</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Completed</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Pending</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Confirmed</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Cancelled</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Rescheduled
-                                    </th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Unique
-                                        Patients</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($doctorPerformance as $doc)
-                                <tr>
-                                    <td class="px-4 border-0">
-                                        <div class="fw-medium small">{{ $doc->doctor_name }}</div>
-                                    </td>
-                                    <td class="px-4 border-0">
-                                        <small class="text-muted">{{ $doc->specialty ?? 'General' }}</small>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #0d6efd;">{{ $doc->total_appointments
-                                            }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #198754;">{{ $doc->completed }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #e6a800;">{{ $doc->pending }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #0d6efd;">{{ $doc->confirmed }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #dc3545;">{{ $doc->cancelled }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #7c3aed;">{{ $doc->rescheduled ?? 0
-                                            }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #0dcaf0;">{{ $doc->unique_patients ??
-                                            0 }}</span>
-                                    </td>
-                                </tr>
-                                @empty
-                                <table>
-                                    <td colspan="9" class="text-center py-4 text-muted border-0">
-                                        No doctor data available.
-                                    </td>
-                                    </tr>
-                                    @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── Patient Visit History (vw_patient_visit_history) ── --}}
-        <div class="col">
-            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
-                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                        <span class="badge rounded-pill px-2 py-1"
-                            style="background: #e8f5ee; color: #198754; font-size: 0.7rem;">
-                            DATABASE VIEW
-                        </span>
-                        <span class="text-muted small font-monospace">vw_patient_visit_history</span>
-                    </div>
-                    <h6 class="fw-bold mb-0">Patient Visit History</h6>
-                    <small class="text-muted">Patient visit statistics</small>
-                </div>
-                <div class="card-body p-0 pt-3">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr style="background: #f8f9fa;">
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Patient</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Gender</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Blood Type</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Age</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Total Visits
-                                    </th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Completed</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Cancelled</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0 text-center">Pending</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">Last Visit</th>
-                                    <th class="px-4 py-3 text-muted fw-normal small border-0">First Visit</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($patientVisits as $patient)
-                                <tr>
-                                    <td class="px-4 border-0">
-                                        <div class="fw-medium small">{{ $patient->patient_name }}</div>
-                                    </td>
-                                    <td class="px-4 border-0">
-                                        <small class="text-muted">{{ ucfirst($patient->gender ?? '—') }}</small>
-                                    </td>
-                                    <td class="px-4 border-0">
-                                        <small class="text-muted">{{ $patient->blood_type ?? '—' }}</small>
-                                    </td>
-                                    <td class="px-4 border-0">
-                                        <small class="text-muted">{{ $patient->age ?? '—' }}</small>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #0d6efd;">{{ $patient->total_visits
-                                            }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #198754;">{{
-                                            $patient->completed_visits }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #dc3545;">{{
-                                            $patient->cancelled_visits }}</span>
-                                    </td>
-                                    <td class="px-4 border-0 text-center">
-                                        <span class="fw-bold small" style="color: #e6a800;">{{ $patient->pending_visits
-                                            }}</span>
-                                    </td>
-                                    <td class="px-4 border-0">
-                                        <small class="text-muted">
-                                            {{ $patient->last_visit_date ?
-                                            \Carbon\Carbon::parse($patient->last_visit_date)->format('d M Y') : '—' }}
-                                        </small>
-                                    </td>
-                                    <td class="px-4 border-0">
-                                        <small class="text-muted">
-                                            {{ $patient->first_visit_date ?
-                                            \Carbon\Carbon::parse($patient->first_visit_date)->format('d M Y') : '—' }}
-                                        </small>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="10" class="text-center py-4 text-muted border-0">
-                                        No patient data available.
-                                    </td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    {{-- Print Style --}}
-    <style>
-        @media print {
-
-            .sidebar,
-            .top-navbar,
-            .btn,
-            form,
-            nav {
-                display: none !important;
+    <script>
+        function exportToExcel() {
+            // Simple CSV export
+            let csv = [];
+            let rows = document.querySelectorAll('.table-reports tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                let row = [], cols = rows[i].querySelectorAll('td, th');
+                for (let j = 0; j < cols.length; j++) {
+                    let text = cols[j].innerText.replace(/,/g, '');
+                    row.push(text);
+                }
+                csv.push(row.join(','));
             }
-
-            .main-content {
-                margin-left: 0 !important;
-            }
-
-            .card {
-                box-shadow: none !important;
-                border: 1px solid #dee2e6 !important;
-            }
-
-            table {
-                font-size: 10pt !important;
-            }
-
-            th,
-            td {
-                padding: 4px !important;
-            }
+            
+            let blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+            let a = document.createElement('a');
+            let url = URL.createObjectURL(blob);
+            a.href = url;
+            a.download = 'reports_export.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
-    </style>
+    </script>
 
 </x-app-layout>

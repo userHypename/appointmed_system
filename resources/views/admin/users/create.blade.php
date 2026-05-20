@@ -286,6 +286,108 @@
             transition: all .15s;
         }
         .cuf-btn-cancel:hover { background: #F1F5F9; color: #0F172A; }
+        /* ── Barangay Combobox ── */
+        .cuf-combo-wrap {
+            position: relative;
+        }
+        .cuf-combo-field {
+            display: flex;
+            align-items: center;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 6px;
+            background: #fff;
+            padding: 0 12px;
+            gap: 8px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .cuf-combo-wrap.open .cuf-combo-field,
+        .cuf-combo-field:focus-within {
+            border-color: #2563EB;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+        }
+        .cuf-combo-wrap.is-invalid .cuf-combo-field {
+            border-color: #EF4444;
+            background: #FEF2F2;
+        }
+        .cuf-combo-icon {
+            color: #94A3B8;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+        .cuf-combo-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.9rem;
+            color: #0F172A;
+            padding: 9px 0;
+        }
+        .cuf-combo-input::placeholder { color: #94A3B8; }
+        .cuf-combo-chevron {
+            color: #94A3B8;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+            transition: transform .2s;
+        }
+        .cuf-combo-wrap.open .cuf-combo-chevron { transform: rotate(180deg); }
+
+        .cuf-combo-list {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0; right: 0;
+            background: #fff;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.08);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 999;
+            margin: 0; padding: 4px 0;
+            list-style: none;
+        }
+        .cuf-combo-list li {
+            padding: 8px 14px;
+            font-size: 0.88rem;
+            color: #0F172A;
+            cursor: pointer;
+            transition: background .1s;
+        }
+        .cuf-combo-list li:hover,
+        .cuf-combo-list li.active {
+            background: #EFF6FF;
+            color: #2563EB;
+        }
+        .cuf-combo-list li.no-results {
+            color: #94A3B8;
+            cursor: default;
+            font-size: 0.82rem;
+            text-align: center;
+            padding: 12px;
+        }
+        .cuf-combo-list li.no-results:hover { background: transparent; color: #94A3B8; }
+
+        /* ── Auto-fill fields (read-only) ── */
+        .cuf-autofill-field { position: relative; }
+        .cuf-autofill-field i {
+            position: absolute;
+            left: 11px; top: 50%;
+            transform: translateY(-50%);
+            color: #94A3B8;
+            font-size: 0.8rem;
+            pointer-events: none;
+        }
+        .cuf-autofill-field .form-control {
+            padding-left: 30px !important;
+            background: #F8FAFC !important;
+            color: #475569 !important;
+            cursor: default;
+        }
+        .cuf-autofill-field .form-control.filled {
+            background: #F0FDF4 !important;
+            color: #15803D !important;
+            border-color: #BBF7D0 !important;
+        }
     </style>
 
     <div class="row justify-content-center cuf-wrap">
@@ -567,36 +669,58 @@
                             </div>
                         </div>
 
+                        {{-- Barangay combobox (searchable) --}}
                         <div class="row g-3 mb-3">
-                            <div class="col-md-6">
+                            <div class="col-12">
                                 <label class="cuf-label">Barangay</label>
-                                <input type="text" name="barangay" value="{{ old('barangay') }}"
-                                    class="form-control @error('barangay') is-invalid @enderror"
-                                    placeholder="Barangay">
-                                @error('barangay') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                            <div class="col-md-6">
-                                <label class="cuf-label">City / Municipality</label>
-                                <input type="text" name="city" value="{{ old('city') }}"
-                                    class="form-control @error('city') is-invalid @enderror"
-                                    placeholder="City">
-                                @error('city') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                <div class="cuf-combo-wrap @error('barangay') is-invalid @enderror" id="barangayComboWrap">
+                                    <div class="cuf-combo-field">
+                                        <i class="bi bi-search cuf-combo-icon"></i>
+                                        <input
+                                            type="text"
+                                            id="barangayInput"
+                                            class="cuf-combo-input"
+                                            placeholder="Type to search barangay…"
+                                            autocomplete="off"
+                                            value="{{ old('barangay') }}">
+                                        <i class="bi bi-chevron-down cuf-combo-chevron" id="barangayChevron"></i>
+                                    </div>
+                                    <input type="hidden" name="barangay" id="barangayHidden" value="{{ old('barangay') }}">
+                                    <ul class="cuf-combo-list" id="barangayList" style="display:none;"></ul>
+                                </div>
+                                @error('barangay') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             </div>
                         </div>
 
+                        {{-- City & Province: auto-filled, read-only --}}
                         <div class="row g-3">
-                            <div class="col-md-8">
+                            <div class="col-md-4">
+                                <label class="cuf-label">City / Municipality</label>
+                                <div class="cuf-autofill-field">
+                                    <i class="bi bi-building"></i>
+                                    <input type="text" name="city" id="cityField"
+                                        value="{{ old('city') }}"
+                                        class="form-control @error('city') is-invalid @enderror"
+                                        placeholder="Auto-filled" readonly>
+                                </div>
+                                @error('city') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-4">
                                 <label class="cuf-label">Province</label>
-                                <input type="text" name="province" value="{{ old('province') }}"
-                                    class="form-control @error('province') is-invalid @enderror"
-                                    placeholder="Province">
+                                <div class="cuf-autofill-field">
+                                    <i class="bi bi-map"></i>
+                                    <input type="text" name="province" id="provinceField"
+                                        value="{{ old('province') }}"
+                                        class="form-control @error('province') is-invalid @enderror"
+                                        placeholder="Auto-filled" readonly>
+                                </div>
                                 @error('province') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-md-4">
                                 <label class="cuf-label">ZIP Code</label>
                                 <input type="text" name="zip_code" value="{{ old('zip_code') }}"
                                     class="form-control @error('zip_code') is-invalid @enderror"
-                                    placeholder="8000">
+                                    placeholder="e.g. 8000">
                                 @error('zip_code') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                         </div>
@@ -763,6 +887,349 @@
                 addServiceRow();
             }
         })();
+
+        // ── Barangay Combobox ──
+        const DAVAO_BARANGAYS = [
+            { name: "Agdao",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Alejandra Navarro", city: "Davao City", province: "Davao del Sur" },
+            { name: "Alfonso Angliongto Sr.", city: "Davao City", province: "Davao del Sur" },
+            { name: "Angalan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Atan-Awe",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Baganihan",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Bago Aplaya",     city: "Davao City", province: "Davao del Sur" },
+            { name: "Bago Gallera",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Bago Oshiro",     city: "Davao City", province: "Davao del Sur" },
+            { name: "Baguio",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Balengaeng",      city: "Davao City", province: "Davao del Sur" },
+            { name: "Baliok",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Bangkas Heights", city: "Davao City", province: "Davao del Sur" },
+            { name: "Bantol",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Baracatan",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 1-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 2-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 3-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 4-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 5-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 6-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 7-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 8-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 9-A",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 10-A",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 11-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 12-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 13-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 14-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 15-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 16-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 17-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 18-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 19-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 20-B",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 21-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 22-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 23-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 24-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 25-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 26-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 27-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 28-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 29-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 30-C",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 31-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 32-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 33-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 34-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 35-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 36-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 37-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 38-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 39-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Barangay 40-D",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Biao-Escuela",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Biao-Guianga",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Biao-Joaquin",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Binugao",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Buda",            city: "Davao City", province: "Davao del Sur" },
+            { name: "Buhangin",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Bunawan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Cabantian",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Cadalian",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Calinan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Callawa",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Catalunan Grande", city: "Davao City", province: "Davao del Sur" },
+            { name: "Catalunan Pequeño", city: "Davao City", province: "Davao del Sur" },
+            { name: "Catigan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Centro (San Juan)", city: "Davao City", province: "Davao del Sur" },
+            { name: "Colosas",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Communal",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Crossing Bayabas", city: "Davao City", province: "Davao del Sur" },
+            { name: "Dacudao",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Dalag",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Dalagdag",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Daliaon Plantation", city: "Davao City", province: "Davao del Sur" },
+            { name: "Datu Salumay",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Dominga",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Dumoy",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Eden",            city: "Davao City", province: "Davao del Sur" },
+            { name: "Fatima",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Gatungan",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Gov. Paciano Bangoy", city: "Davao City", province: "Davao del Sur" },
+            { name: "Gov. Vicente Duterte", city: "Davao City", province: "Davao del Sur" },
+            { name: "Gumalang",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Gumitan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Ilang",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Inayangan",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Indangan",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Khong Quan",      city: "Davao City", province: "Davao del Sur" },
+            { name: "Lacson",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Lamanan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Lampianao",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Langub",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Lapu-lapu",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Leon Garcia Sr.", city: "Davao City", province: "Davao del Sur" },
+            { name: "Lizada",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Los Amigos",      city: "Davao City", province: "Davao del Sur" },
+            { name: "Lubogan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Lumiad",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Ma-a",            city: "Davao City", province: "Davao del Sur" },
+            { name: "Mabuhay",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Magsaysay",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Magtuod",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Mahayag",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Malabog",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Malagamot",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Manambulan",      city: "Davao City", province: "Davao del Sur" },
+            { name: "Mandug",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Manuel Guianga",  city: "Davao City", province: "Davao del Sur" },
+            { name: "Mapula",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Marapangi",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Marilog",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Matina Aplaya",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Matina Crossing", city: "Davao City", province: "Davao del Sur" },
+            { name: "Matina Pangi",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Megkawayan",      city: "Davao City", province: "Davao del Sur" },
+            { name: "Mintal",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Mudiang",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Mulig",           city: "Davao City", province: "Davao del Sur" },
+            { name: "New Carmen",      city: "Davao City", province: "Davao del Sur" },
+            { name: "New Valencia",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Pampanga",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Panacan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Pañalum",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Pangyan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Paquibato",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Paradise Embak",  city: "Davao City", province: "Davao del Sur" },
+            { name: "Riverside",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Salapawan",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Salaysay",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Saloy",           city: "Davao City", province: "Davao del Sur" },
+            { name: "San Antonio",     city: "Davao City", province: "Davao del Sur" },
+            { name: "San Isidro (Licanan)", city: "Davao City", province: "Davao del Sur" },
+            { name: "Santo Niño",      city: "Davao City", province: "Davao del Sur" },
+            { name: "Sasa",            city: "Davao City", province: "Davao del Sur" },
+            { name: "Sibulan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Sirawan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Sirib",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Suawan (Tuli)",   city: "Davao City", province: "Davao del Sur" },
+            { name: "Subasta",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Sumimao",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Tacunan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Tagakpan",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Tagluno",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Tagurano",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Talandang",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Talomo",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Talomo River",    city: "Davao City", province: "Davao del Sur" },
+            { name: "Tamayong",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Tambobong",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Tamugan",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Tapak",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Tawan-tawan",     city: "Davao City", province: "Davao del Sur" },
+            { name: "Tegina",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Tibuloy",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Tibungco",        city: "Davao City", province: "Davao del Sur" },
+            { name: "Tigatto",         city: "Davao City", province: "Davao del Sur" },
+            { name: "Toril",           city: "Davao City", province: "Davao del Sur" },
+            { name: "Tugbok",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Tungkalan",       city: "Davao City", province: "Davao del Sur" },
+            { name: "Ubalde",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Ulas",            city: "Davao City", province: "Davao del Sur" },
+            { name: "Vicente Hizon Sr.", city: "Davao City", province: "Davao del Sur" },
+            { name: "Waan",            city: "Davao City", province: "Davao del Sur" },
+            { name: "Wangan",          city: "Davao City", province: "Davao del Sur" },
+            { name: "Wilfredo Aquino", city: "Davao City", province: "Davao del Sur" },
+            { name: "Wines",           city: "Davao City", province: "Davao del Sur" },
+        ];
+
+        // ── Barangay Combobox Logic ──
+        document.addEventListener('DOMContentLoaded', function () {
+            const input   = document.getElementById('barangayInput');
+            const hidden  = document.getElementById('barangayHidden');
+            const list    = document.getElementById('barangayList');
+            const wrap    = document.getElementById('barangayComboWrap');
+            const cityFld = document.getElementById('cityField');
+            const provFld = document.getElementById('provinceField');
+
+            if (!input) return; // guard: element must exist
+
+            let activeIdx  = -1;
+            let selectedBrgy = null; // track currently selected barangay object
+
+            function renderList(items) {
+                list.innerHTML = '';
+                activeIdx = -1;
+
+                if (items.length === 0) {
+                    const li = document.createElement('li');
+                    li.className   = 'no-results';
+                    li.textContent = 'No barangay found';
+                    list.appendChild(li);
+                } else {
+                    items.forEach(function (brgy) {
+                        const li       = document.createElement('li');
+                        li.textContent = brgy.name;
+                        // use mousedown so it fires before the input's blur
+                        li.addEventListener('mousedown', function (e) {
+                            e.preventDefault(); // prevent input from losing focus before we set value
+                            pickBarangay(brgy);
+                        });
+                        list.appendChild(li);
+                    });
+                }
+
+                list.style.display = 'block';
+                wrap.classList.add('open');
+            }
+
+            function closeList() {
+                list.style.display = 'none';
+                wrap.classList.remove('open');
+                activeIdx = -1;
+            }
+
+            function pickBarangay(brgy) {
+                selectedBrgy   = brgy;
+                input.value    = brgy.name;
+                hidden.value   = brgy.name;
+
+                cityFld.value  = brgy.city;
+                provFld.value  = brgy.province;
+                cityFld.classList.add('filled');
+                provFld.classList.add('filled');
+
+                closeList();
+            }
+
+            function clearSelection() {
+                selectedBrgy   = null;
+                hidden.value   = '';
+                cityFld.value  = '';
+                provFld.value  = '';
+                cityFld.classList.remove('filled');
+                provFld.classList.remove('filled');
+            }
+
+            // ── Typing ──
+            input.addEventListener('input', function () {
+                const q = this.value.trim().toLowerCase();
+
+                // clear autofill whenever user edits the text
+                clearSelection();
+
+                if (q.length === 0) {
+                    closeList();
+                    return;
+                }
+
+                const matches = DAVAO_BARANGAYS.filter(function (b) {
+                    return b.name.toLowerCase().includes(q);
+                });
+                renderList(matches);
+            });
+
+            // ── Re-open on focus if text already typed ──
+            input.addEventListener('focus', function () {
+                const q = this.value.trim().toLowerCase();
+                if (q.length > 0 && list.style.display === 'none') {
+                    const matches = DAVAO_BARANGAYS.filter(function (b) {
+                        return b.name.toLowerCase().includes(q);
+                    });
+                    renderList(matches);
+                }
+            });
+
+            // ── Keyboard navigation ──
+            input.addEventListener('keydown', function (e) {
+                const items = list.querySelectorAll('li:not(.no-results)');
+                const isOpen = list.style.display !== 'none';
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (!isOpen) {
+                        // open with all items if nothing typed yet
+                        const q = input.value.trim().toLowerCase();
+                        const matches = q.length
+                            ? DAVAO_BARANGAYS.filter(function (b) { return b.name.toLowerCase().includes(q); })
+                            : DAVAO_BARANGAYS;
+                        renderList(matches);
+                        return;
+                    }
+                    activeIdx = Math.min(activeIdx + 1, items.length - 1);
+                    items.forEach(function (li, i) { li.classList.toggle('active', i === activeIdx); });
+                    if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIdx = Math.max(activeIdx - 1, 0);
+                    items.forEach(function (li, i) { li.classList.toggle('active', i === activeIdx); });
+                    if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+
+                } else if (e.key === 'Enter') {
+                    if (isOpen && activeIdx >= 0 && items[activeIdx]) {
+                        e.preventDefault();
+                        // find the brgy object matching the highlighted item
+                        const name = items[activeIdx].textContent;
+                        const brgy = DAVAO_BARANGAYS.find(function (b) { return b.name === name; });
+                        if (brgy) pickBarangay(brgy);
+                    }
+
+                } else if (e.key === 'Escape') {
+                    closeList();
+                    // restore the last confirmed selection text (or clear)
+                    input.value = selectedBrgy ? selectedBrgy.name : '';
+                }
+            });
+
+            // ── Close when clicking outside ──
+            document.addEventListener('click', function (e) {
+                if (!wrap.contains(e.target)) {
+                    closeList();
+                    // if user typed but never picked, clear so hidden stays in sync
+                    if (!selectedBrgy) {
+                        input.value   = '';
+                        hidden.value  = '';
+                    } else {
+                        // snap visible text back to confirmed selection
+                        input.value = selectedBrgy.name;
+                    }
+                }
+            });
+
+            // ── Restore old() / validation-error value on page load ──
+            const savedVal = hidden.value.trim();
+            if (savedVal) {
+                const match = DAVAO_BARANGAYS.find(function (b) {
+                    return b.name.toLowerCase() === savedVal.toLowerCase();
+                });
+                if (match) {
+                    pickBarangay(match);
+                } else {
+                    // value doesn't match list — keep it as free text so it isn't lost
+                    input.value = savedVal;
+                }
+            }
+        });
+
     </script>
 
 </x-app-layout>

@@ -19,7 +19,6 @@ class AvailabilityController extends Controller
     {
         $doctor = $this->getDoctor();
 
-        // Order by most recent dates first (descending)
         $availabilities = $doctor->availabilities()
                                  ->orderBy('available_date', 'desc')
                                  ->orderBy('start_time', 'asc')
@@ -50,38 +49,76 @@ class AvailabilityController extends Controller
     {
         $request->validate([
             'available_date' => ['required', 'date', 'after_or_equal:today'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'start_time'     => ['required', 'date_format:H:i'],
+            'end_time'       => ['required', 'date_format:H:i', 'after:start_time'],
         ], [
             'end_time.after' => 'End time must be after start time.',
+            'available_date.after_or_equal' => 'Cannot create slots in the past.',
         ]);
 
         $doctor = $this->getDoctor();
         
-        // Removed the 1-hour minimum restriction - doctors can set any duration
-
-        // ── Check for overlapping slots on the same date ──
-        $overlap = Availability::where('doctor_id', $doctor->id)
-            ->whereDate('available_date', $request->available_date)
-            ->where(function ($q) use ($request) {
-                $q->where('start_time', '<', $request->end_time)
-                  ->where('end_time',   '>', $request->start_time);
-            })
-            ->exists();
-
-        if ($overlap) {
-            session()->flash('_add_error', 'This time slot overlaps with an existing slot on the same date. Please choose a different time.');
-            return back()->withInput();
+        try {
+            $availability = $doctor->availabilities()->create([
+                'available_date' => $request->available_date,
+                'start_time'     => $request->start_time,
+                'end_time'       => $request->end_time,
+            ]);
+            
+            // Calculate duration for success message
+            $start = Carbon::parse($request->start_time);
+            $end = Carbon::parse($request->end_time);
+            $duration = $start->diffInMinutes($end);
+            $durationLabel = $this->formatDuration($duration);
+            
+            return redirect()->route('doctor.availabilities.index')
+                             ->with('success', "Time slot added successfully! ({$durationLabel})");
+                             
+        } catch (\Illuminate\Database\QueryException $e) {
+            $errorMessage = $e->getMessage();
+            
+            // Map trigger errors to user-friendly messages
+            if (strpos($errorMessage, 'SLOT_OVERLAP_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'start_time' => '⏰ This time slot overlaps with an existing slot. Please choose a different time.',
+                    ]);
+            }
+            
+            if (strpos($errorMessage, 'PAST_SLOT_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'available_date' => '📅 Cannot create slots in the past. Please select a future date.',
+                    ]);
+            }
+            
+            if (strpos($errorMessage, 'DURATION_TOO_SHORT_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'end_time' => '⏱️ Slot duration must be at least 15 minutes.',
+                    ]);
+            }
+            
+            if (strpos($errorMessage, 'DURATION_TOO_LONG_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'end_time' => '⏱️ Slot duration cannot exceed 8 hours.',
+                    ]);
+            }
+            
+            // Log unexpected errors
+            \Log::error('Slot creation failed: ' . $errorMessage);
+            
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'start_time' => 'Unable to create time slot. Please try again.',
+                ]);
         }
-
-        $doctor->availabilities()->create([
-            'available_date' => $request->available_date,
-            'start_time' => $request->start_time,
-            'end_time' => $request->end_time,
-        ]);
-
-        return redirect()->route('doctor.availabilities.index')
-                         ->with('success', 'Time slot added successfully.');
     }
 
     public function update(Request $request, Availability $availability)
@@ -90,52 +127,120 @@ class AvailabilityController extends Controller
 
         $request->validate([
             'available_date' => ['required', 'date'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'start_time'     => ['required', 'date_format:H:i'],
+            'end_time'       => ['required', 'date_format:H:i', 'after:start_time'],
         ], [
             'end_time.after' => 'End time must be after start time.',
         ]);
 
         $doctor = $this->getDoctor();
         
-        // Removed the 1-hour minimum restriction - doctors can set any duration
-
-        // ── Check for overlapping slots on the same date (exclude current slot) ──
-        $overlap = Availability::where('doctor_id', $doctor->id)
-            ->whereDate('available_date', $request->available_date)
-            ->where('id', '!=', $availability->id)
-            ->where(function ($q) use ($request) {
-                $q->where('start_time', '<', $request->end_time)
-                  ->where('end_time',   '>', $request->start_time);
-            })
+        // Check if slot has existing bookings
+        $hasBookings = \App\Models\Appointment::where('doctor_id', $doctor->id)
+            ->whereDate('appointment_date', $availability->available_date)
+            ->whereTime('appointment_time', $availability->start_time)
+            ->whereNotIn('status', ['cancelled'])
             ->exists();
-
-        if ($overlap) {
-            session()->flash('_edit_slot_id', $availability->id);
-            session()->flash('_edit_date',    $request->available_date);
-            session()->flash('_edit_start',   $request->start_time);
-            session()->flash('_edit_end',     $request->end_time);
-            session()->flash('_edit_error',   'This time slot overlaps with an existing slot on the same date. Please choose a different time.');
-            return back()->withInput();
+            
+        if ($hasBookings) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'start_time' => '❌ This slot cannot be modified because it has existing bookings. Please delete and create a new slot instead.',
+                ]);
         }
-
-        $availability->update([
-            'available_date' => $request->available_date,
-            'start_time' => $request->start_time,
-            'end_time' => $request->end_time,
-        ]);
-
-        return redirect()->route('doctor.availabilities.index')
-                         ->with('success', 'Time slot updated successfully.');
+        
+        try {
+            $availability->update([
+                'available_date' => $request->available_date,
+                'start_time'     => $request->start_time,
+                'end_time'       => $request->end_time,
+            ]);
+            
+            // Calculate duration for success message
+            $start = Carbon::parse($request->start_time);
+            $end = Carbon::parse($request->end_time);
+            $duration = $start->diffInMinutes($end);
+            $durationLabel = $this->formatDuration($duration);
+            
+            return redirect()->route('doctor.availabilities.index')
+                             ->with('success', "Time slot updated successfully! ({$durationLabel})");
+                             
+        } catch (\Illuminate\Database\QueryException $e) {
+            $errorMessage = $e->getMessage();
+            
+            if (strpos($errorMessage, 'SLOT_OVERLAP_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'start_time' => '⏰ This time slot overlaps with an existing slot. Please choose a different time.',
+                    ]);
+            }
+            
+            if (strpos($errorMessage, 'PAST_SLOT_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'available_date' => '📅 Cannot move slot to a past date.',
+                    ]);
+            }
+            
+            if (strpos($errorMessage, 'DURATION_TOO_SHORT_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'end_time' => '⏱️ Slot duration must be at least 15 minutes.',
+                    ]);
+            }
+            
+            if (strpos($errorMessage, 'DURATION_TOO_LONG_ERROR') !== false) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'end_time' => '⏱️ Slot duration cannot exceed 8 hours.',
+                    ]);
+            }
+            
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'start_time' => 'Unable to update time slot. Please try again.',
+                ]);
+        }
     }
 
     public function destroy(Availability $availability)
     {
         abort_if($availability->doctor_id !== $this->getDoctor()->id, 403);
-
-        $availability->delete();
-
-        return redirect()->route('doctor.availabilities.index')
-                         ->with('success', 'Time slot deleted successfully.');
+        
+        try {
+            $availability->delete();
+            
+            return redirect()->route('doctor.availabilities.index')
+                             ->with('success', 'Time slot deleted successfully.');
+                             
+        } catch (\Illuminate\Database\QueryException $e) {
+            $errorMessage = $e->getMessage();
+            
+            if (strpos($errorMessage, 'SLOT_HAS_BOOKINGS_ERROR') !== false) {
+                return back()->with('error', '❌ This slot cannot be deleted because it has existing appointments. Please cancel the appointments first.');
+            }
+            
+            return back()->with('error', 'Unable to delete time slot. Please try again.');
+        }
+    }
+    
+    private function formatDuration($minutes)
+    {
+        $hours = floor($minutes / 60);
+        $mins = $minutes % 60;
+        
+        if ($hours > 0 && $mins > 0) {
+            return $hours . 'h ' . $mins . 'm';
+        } elseif ($hours > 0) {
+            return $hours . ' hour' . ($hours > 1 ? 's' : '');
+        } else {
+            return $mins . ' minute' . ($mins > 1 ? 's' : '');
+        }
     }
 }
